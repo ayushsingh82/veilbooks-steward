@@ -1,1 +1,14 @@
-{ "buildCommand": "npm run build", "outputDirectory": "dist" }
+{
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/chain/:path*",
+      "destination": "https://api-testnet.qore.host/:path*"
+    },
+    {
+      "source": "/app",
+      "destination": "/index.html"
+    }
+  ]
+}

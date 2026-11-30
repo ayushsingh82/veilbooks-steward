@@ -1,49 +1,28 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { shortAddress, useWallet } from "./wallet";
 
 /** Shared layout, icons and charts for the Veilbooks apps. The same file lives in Desk, Steward and Rail; each app passes its own text and data. */
 export type Kind = "desk" | "steward" | "rail";
 
 /* ------------------------------------------------------------------ logo */
 
-export function Logo({ kind, size = 30 }: { kind: Kind; size?: number }) {
+export function Logo({ size = 42 }: { kind?: Kind; size?: number }) {
+  // One mark for the whole suite: a chunky V with a sealed bar under it. It is the same in every app.
   return (
-    <svg className="vb-logo" width={size} height={size} viewBox="0 0 32 32" role="img" aria-label={`Veilbooks ${kind}`} shapeRendering="geometricPrecision">
-      <rect width="32" height="32" rx="8" fill="#ff5a00" />
-      {kind === "desk" && (
-        <g fill="#fff">
-          <rect x="8" y="8" width="16" height="3" rx="1.5" />
-          <rect x="8" y="14" width="16" height="3" rx="1.5" />
-          <rect x="8" y="20" width="16" height="3" rx="1.5" opacity=".4" />
-          <circle className="blink" cx="23" cy="23" r="3" />
-        </g>
-      )}
-      {kind === "steward" && (
-        <g fill="#fff">
-          <rect x="6" y="9" width="20" height="2" rx="1" opacity=".5" />
-          <rect x="8" y="18" width="4" height="8" rx="1.5" />
-          <rect x="14" y="14" width="4" height="12" rx="1.5" />
-          <rect className="blink" x="20" y="12" width="4" height="14" rx="1.5" />
-        </g>
-      )}
-      {kind === "rail" && (
-        <g fill="#fff">
-          <rect x="7" y="7" width="3" height="19" rx="1.5" />
-          <rect x="22" y="7" width="3" height="19" rx="1.5" />
-          <rect x="10" y="10" width="12" height="2.5" rx="1.2" />
-          <rect x="10" y="16" width="12" height="2.5" rx="1.2" />
-          <rect className="blink" x="10" y="22" width="12" height="2.5" rx="1.2" />
-        </g>
-      )}
+    <svg className="vb-logo" width={size} height={size} viewBox="0 0 32 32" role="img" aria-label="Veilbooks" shapeRendering="crispEdges">
+      <rect width="32" height="32" fill="#ff5a00" />
+      <polygon points="5,5 12,5 16,16 20,5 27,5 19.5,23 12.5,23" fill="#fff" />
+      <rect x="8" y="26" width="16" height="3" fill="#fff" />
     </svg>
   );
 }
 
-/* ----------------------------------------------------------------- icons */
+/* /* ----------------------------------------------------------------- icons */
 
-export type IconName = "lock" | "eye-off" | "key" | "shield" | "layers" | "check" | "clock" | "users" | "coins" | "file" | "link" | "scale" | "bolt" | "search" | "bot" | "chart";
+export type IconName = "lock" | "eye-off" | "key" | "shield" | "layers" | "check" | "clock" | "users" | "coins" | "file" | "link" | "scale" | "bolt" | "search" | "bot" | "chart" | "wallet" | "copy";
 
 const PATHS: Record<IconName, ReactNode> = {
-  lock: (<><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /><path d="M12 15v2" /></>),
+  lock: (<><rect x="5" y="11" width="14" height="9" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /><path d="M12 15v2" /></>),
   "eye-off": (<><path d="M3 3l18 18" /><path d="M10.6 6.1A9.7 9.7 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.6 3.3M6.4 7.5C4.5 8.9 3.2 10.7 2.5 12c1 2 4.5 6 9.5 6 1.6 0 3-.4 4.2-1" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>),
   key: (<><circle cx="8" cy="15" r="4" /><path d="M11 12l9-9M16 7l3 3M14 9l2 2" /></>),
   shield: (<><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z" /><path d="M9 12l2 2 4-4" /></>),
@@ -51,13 +30,15 @@ const PATHS: Record<IconName, ReactNode> = {
   check: (<><circle cx="12" cy="12" r="9" /><path d="M8 12.5l3 3 5-6" /></>),
   clock: (<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>),
   users: (<><circle cx="9" cy="8" r="3" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><circle cx="17" cy="9" r="2.5" /><path d="M17 14.5c2.5 0 4.5 2 4.5 4.5" /></>),
-  coins: (<><ellipse cx="12" cy="6" rx="7" ry="3" /><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" /></>),
+  coins: (<><ellipse cx="12" cy="6" ry="3" /><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" /></>),
   file: (<><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></>),
   link: (<><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></>),
   scale: (<><path d="M12 4v16M6 20h12M5 7h14" /><path d="M5 7l-3 7a3.5 3.5 0 0 0 6 0L5 7zM19 7l-3 7a3.5 3.5 0 0 0 6 0l-3-7z" /></>),
   bolt: <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />,
   search: (<><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>),
-  bot: (<><rect x="4" y="8" width="16" height="11" rx="3" /><path d="M12 8V4M9 13h.01M15 13h.01M9 16.5h6" /></>),
+  bot: (<><rect x="4" y="8" width="16" height="11" /><path d="M12 8V4M9 13h.01M15 13h.01M9 16.5h6" /></>),
+  wallet: (<><rect x="3" y="6" width="18" height="14" /><path d="M3 10h18M15 15h3" /><path d="M6 6l10-3v3" /></>),
+  copy: (<><rect x="8" y="8" width="12" height="12" /><path d="M4 16V4h12" /></>),
   chart: (<><path d="M4 20V4" /><path d="M4 20h16" /><path d="M8 16v-4M12 16V8M16 16v-6" /></>),
 };
 
@@ -71,77 +52,86 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
 
 /* ------------------------------------------------------------ hero art */
 
-/** A small illustration of what each product does, drawn in SVG. */
+/** A small animated illustration of what each product does, drawn in SVG. */
 export function Art({ kind }: { kind: Kind }) {
   const line = "var(--line)";
+  const d = (n: number) => ({ animationDelay: `${n}s` });
   return (
-    <svg className="vb-art" viewBox="0 0 460 340" role="img" aria-label={`${kind} illustration`}>
-      <rect x="1" y="1" width="458" height="338" rx="18" fill="var(--panel)" stroke={line} />
-      <rect x="1" y="1" width="458" height="40" rx="18" fill="var(--soft)" />
-      <rect x="1" y="30" width="458" height="11" fill="var(--soft)" />
-      <circle cx="26" cy="21" r="5" fill="#ff5a00" /><circle cx="44" cy="21" r="5" fill={line} /><circle cx="62" cy="21" r="5" fill={line} />
-      {kind === "desk" && (
-        <g>
-          {[0, 1, 2, 3].map((i) => (
-            <g key={i} transform={`translate(28 ${64 + i * 56})`}>
-              <rect width="404" height="44" rx="10" fill="var(--bg)" stroke={line} />
-              <circle cx="24" cy="22" r="11" fill="var(--accent-soft)" />
-              <rect x="19" y="21" width="10" height="8" rx="2" fill="#ff5a00" /><path d="M21 21v-3a3 3 0 0 1 6 0v3" stroke="#ff5a00" strokeWidth="1.8" fill="none" />
-              <rect x="48" y="12" width={120 - i * 14} height="7" rx="3.5" fill="var(--ink)" opacity=".75" />
-              <rect x="48" y="26" width="76" height="6" rx="3" fill="var(--mute)" opacity=".35" />
-              <rect x="300" y="14" width="86" height="16" rx="8" fill="var(--ink)" opacity=".9" />
-              <text x="343" y="26" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--bg)" letterSpacing="2">••••••</text>
-            </g>
-          ))}
-        </g>
-      )}
-      {kind === "steward" && (
-        <g>
-          <g transform="translate(120 190)">
-            <path d="M-80 0A80 80 0 0 1 80 0" fill="none" stroke={line} strokeWidth="18" strokeLinecap="round" />
-            <path d="M-80 0A80 80 0 0 1 36 -71" fill="none" stroke="#ff5a00" strokeWidth="18" strokeLinecap="round" />
-            <path d="M0 -62L0 -98" stroke="var(--ink)" strokeWidth="3" transform="rotate(48)" />
-            <circle r="7" fill="var(--ink)" />
-            <text y="40" textAnchor="middle" fontSize="22" fontWeight="800" fill="var(--ink)">6.7 / 8</text>
-            <text y="60" textAnchor="middle" fontSize="12" fill="var(--mute)">QOR paid today</text>
+    <div className="vb-art-wrap">
+      <svg className="vb-art" viewBox="0 0 460 340" role="img" aria-label={`${kind} illustration`}>
+        <rect x="0.5" y="0.5" width="459" height="339" fill="var(--panel)" stroke="var(--ink)" />
+        <rect x="1" y="1" width="458" height="40" fill="var(--soft)" />
+        <line x1="0" x2="460" y1="41" y2="41" stroke={line} />
+        <rect x="21" y="16" width="10" height="10" fill="#ff5a00" /><rect x="39" y="16" width="10" height="10" fill={line} /><rect x="57" y="16" width="10" height="10" fill={line} />
+        {kind === "desk" && (
+          <g>
+            {[0, 1, 2, 3].map((i) => (
+              <g key={i} transform={`translate(28 ${64 + i * 56})`}><g className="rise" style={d(0.15 + i * 0.18)}>
+                <rect width="404" height="44" fill="var(--bg)" stroke={line} />
+                <rect x="10" y="10" width="24" height="24" fill="var(--accent-soft)" />
+                <rect x="17" y="21" width="10" height="8" fill="#ff5a00" /><path d="M19 21v-3a3 3 0 0 1 6 0v3" stroke="#ff5a00" strokeWidth="1.8" fill="none" />
+                <rect x="48" y="12" width={120 - i * 14} height="7" fill="var(--ink)" opacity=".75" />
+                <rect x="48" y="26" width="76" height="6" fill="var(--mute)" opacity=".35" />
+                <rect className="chip-pulse" style={d(i * 0.4)} x="300" y="14" width="86" height="16" fill="var(--ink)" opacity=".9" />
+                <text x="343" y="26" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--bg)" letterSpacing="2">SEALED</text>
+              </g></g>
+            ))}
+            <rect className="scan" x="28" y="64" width="404" height="3" fill="#ff5a00" opacity=".55" />
           </g>
-          {[["inv-001", "Paid", "var(--ok)"], ["inv-003", "Ask owner", "var(--warn)"], ["inv-005", "Rejected", "var(--bad)"]].map(([id, label, c], i) => (
-            <g key={id} transform={`translate(248 ${70 + i * 54})`}>
-              <rect width="184" height="42" rx="10" fill="var(--bg)" stroke={line} />
-              <circle cx="22" cy="21" r="6" fill={c} />
-              <text x="40" y="26" fontSize="13" fontWeight="600" fill="var(--ink)">{id}</text>
-              <text x="170" y="26" textAnchor="end" fontSize="12" fontWeight="700" fill={c}>{label}</text>
+        )}
+        {kind === "steward" && (
+          <g>
+            <g transform="translate(120 190)">
+              <path d="M-80 0A80 80 0 0 1 80 0" fill="none" stroke={line} strokeWidth="18" />
+              <path className="draw" pathLength="100" d="M-80 0A80 80 0 0 1 36 -71" fill="none" stroke="#ff5a00" strokeWidth="18" />
+              <g className="needle"><path d="M0 -62L0 -98" stroke="var(--ink)" strokeWidth="3" /></g>
+              <rect x="-7" y="-7" width="14" height="14" fill="var(--ink)" />
+              <text y="40" textAnchor="middle" fontSize="22" fontWeight="800" fill="var(--ink)">6.7 / 8</text>
+              <text y="60" textAnchor="middle" fontSize="12" fill="var(--mute)">QOR paid today</text>
             </g>
-          ))}
-          <rect x="28" y="262" width="404" height="50" rx="10" fill="var(--bg)" stroke={line} />
-          <rect x="44" y="279" width="14" height="16" rx="3" fill="none" stroke="#ff5a00" strokeWidth="2" /><path d="M48 279v-4a3 3 0 0 1 6 0v4" stroke="#ff5a00" strokeWidth="2" fill="none" />
-          <text x="70" y="291" fontSize="13" fill="var(--ink)">Limits signed with ML-DSA-87</text>
-          <text x="416" y="291" textAnchor="end" fontSize="12" fontWeight="700" fill="var(--ok)">verified</text>
-        </g>
-      )}
-      {kind === "rail" && (
-        <g>
-          {[0, 1, 2, 3].map((i) => (
-            <g key={i} transform={`translate(${28 + i * 104} 78)`}>
-              <rect width="88" height="86" rx="12" fill="var(--bg)" stroke={i === 3 ? "#ff5a00" : line} strokeWidth={i === 3 ? 2 : 1} />
-              <text x="44" y="26" textAnchor="middle" fontSize="11" fill="var(--mute)">batch</text>
-              <text x="44" y="50" textAnchor="middle" fontSize="22" fontWeight="800" fill="var(--ink)">{i}</text>
-              <rect x="14" y="62" width="60" height="14" rx="7" fill={i === 3 ? "var(--accent-soft)" : "var(--ok-soft)"} />
-              <text x="44" y="72.5" textAnchor="middle" fontSize="9" fontWeight="700" fill={i === 3 ? "var(--accent-strong)" : "var(--ok)"}>{i === 3 ? "WINDOW" : "FINAL"}</text>
-              {i < 3 && <path d={`M88 43h16`} stroke="#ff5a00" strokeWidth="2.5" strokeLinecap="round" />}
+            {[["inv-001", "Paid", "var(--ok)"], ["inv-003", "Ask owner", "var(--warn)"], ["inv-005", "Rejected", "var(--bad)"]].map(([id, label, c], i) => (
+              <g key={id} transform={`translate(248 ${70 + i * 54})`}><g className="rise" style={d(0.5 + i * 0.35)}>
+                <rect width="184" height="42" fill="var(--bg)" stroke={line} />
+                <rect x="14" y="15" width="12" height="12" fill={c} />
+                <text x="40" y="26" fontSize="13" fontWeight="600" fill="var(--ink)">{id}</text>
+                <text x="170" y="26" textAnchor="end" fontSize="12" fontWeight="700" fill={c}>{label}</text>
+              </g></g>
+            ))}
+            <g className="rise" style={d(1.7)}>
+              <rect x="28" y="262" width="404" height="50" fill="var(--bg)" stroke={line} />
+              <rect x="44" y="279" width="14" height="16" fill="none" stroke="#ff5a00" strokeWidth="2" /><path d="M48 279v-4a3 3 0 0 1 6 0v4" stroke="#ff5a00" strokeWidth="2" fill="none" />
+              <text x="70" y="291" fontSize="13" fill="var(--ink)">Limits signed with ML-DSA-87</text>
+              <text x="416" y="291" textAnchor="end" fontSize="12" fontWeight="700" fill="var(--ok)">verified</text>
             </g>
-          ))}
-          <rect x="28" y="196" width="404" height="116" rx="12" fill="var(--bg)" stroke={line} />
-          <text x="46" y="224" fontSize="12" fontWeight="700" fill="var(--mute)" letterSpacing="1.5">WATCHTOWER</text>
-          {["Edited amount", "Wrong state root", "Skipped parent", "Replayed batch"].map((t, i) => (
-            <g key={t} transform={`translate(${46 + (i % 2) * 192} ${242 + Math.floor(i / 2) * 32})`}>
-              <circle cx="8" cy="8" r="8" fill="var(--ok-soft)" /><path d="M4.5 8.2l2.4 2.4 4.4-5" stroke="var(--ok)" strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-              <text x="24" y="12" fontSize="12.5" fill="var(--ink)">{t}</text>
+          </g>
+        )}
+        {kind === "rail" && (
+          <g>
+            {[0, 1, 2, 3].map((i) => (
+              <g key={i} transform={`translate(${28 + i * 104} 78)`}><g className="rise" style={d(0.15 + i * 0.3)}>
+                <rect width="88" height="86" fill="var(--bg)" stroke={i === 3 ? "#ff5a00" : line} strokeWidth={i === 3 ? 2 : 1} />
+                <text x="44" y="26" textAnchor="middle" fontSize="11" fill="var(--mute)">batch</text>
+                <text x="44" y="50" textAnchor="middle" fontSize="22" fontWeight="800" fill="var(--ink)">{i}</text>
+                <rect x="14" y="62" width="60" height="14" fill={i === 3 ? "var(--accent-soft)" : "var(--ok-soft)"} />
+                <text x="44" y="72.5" textAnchor="middle" fontSize="9" fontWeight="700" fill={i === 3 ? "var(--accent-strong)" : "var(--ok)"}>{i === 3 ? "WINDOW" : "FINAL"}</text>
+                {i < 3 && <path className="draw" pathLength="100" style={d(0.5 + i * 0.3)} d="M88 43h16" stroke="#ff5a00" strokeWidth="2.5" />}
+              </g></g>
+            ))}
+            <rect className="pulse-box" x="340" y="78" width="88" height="86" fill="none" stroke="#ff5a00" strokeWidth="2" />
+            <g className="rise" style={d(1.4)}>
+              <rect x="28" y="196" width="404" height="116" fill="var(--bg)" stroke={line} />
+              <text x="46" y="224" fontSize="12" fontWeight="700" fill="var(--mute)" letterSpacing="1.5">WATCHTOWER</text>
+              {["Edited amount", "Wrong state root", "Skipped parent", "Replayed batch"].map((tx, i) => (
+                <g key={tx} transform={`translate(${46 + (i % 2) * 192} ${242 + Math.floor(i / 2) * 32})`}><g className="pop" style={d(1.7 + i * 0.25)}>
+                  <rect width="16" height="16" fill="var(--ok-soft)" /><path d="M4.5 8.2l2.4 2.4 4.4-5" stroke="var(--ok)" strokeWidth="1.8" fill="none" />
+                  <text x="24" y="12" fontSize="12.5" fill="var(--ink)">{tx}</text>
+                </g></g>
+              ))}
             </g>
-          ))}
-        </g>
-      )}
-    </svg>
+          </g>
+        )}
+      </svg>
+    </div>
   );
 }
 
@@ -152,12 +142,12 @@ export interface NavItem {
   href: string;
 }
 
-export function Navbar({ kind, name, items, cta }: { kind: Kind; name: string; items: NavItem[]; cta?: { label: string; href: string } }) {
+export function Navbar({ name, items, cta }: { kind: Kind; name: string; items: NavItem[]; cta?: { label: string; href: string } }) {
   return (
     <header className="vb-nav">
       <div className="vb-wrap">
-        <a className="vb-brand" href="#top">
-          <Logo kind={kind} />
+        <a className="vb-brand" href="/">
+          <Logo />
           <b>{name}</b>
         </a>
         <nav className="vb-tabs">
@@ -173,7 +163,7 @@ export function Navbar({ kind, name, items, cta }: { kind: Kind; name: string; i
 
 export interface Stat { value: string; label: string }
 
-export function Hero({ kind, kicker, title, accent, lead, chips, stats, primary, secondary }: { kind: Kind; kicker: string; title: string; accent: string; lead: string; chips: string[]; stats: Stat[]; primary: { label: string; href: string }; secondary: { label: string; href: string } }) {
+export function Hero({ kind, kicker, title, accent, lead, points, stats, primary, secondary }: { kind: Kind; kicker: string; title: string; accent: string; lead: string; points: string[]; stats: Stat[]; primary: { label: string; href: string }; secondary: { label: string; href: string } }) {
   return (
     <div className="vb-hero" id="top">
       <div className="vb-hero-grid">
@@ -181,11 +171,13 @@ export function Hero({ kind, kicker, title, accent, lead, chips, stats, primary,
           <p className="vb-kicker">{kicker}</p>
           <h1>{title} <em>{accent}</em></h1>
           <p className="lead">{lead}</p>
+          <ul className="vb-points">
+            {points.map((p) => <li key={p}><Icon name="check" size={20} />{p}</li>)}
+          </ul>
           <div className="vb-actions">
             <a className="btn" href={primary.href}>{primary.label}</a>
             <a className="btn ghost" href={secondary.href}>{secondary.label}</a>
           </div>
-          <div className="vb-chips">{chips.map((c) => <span key={c} className="vb-chip">{c}</span>)}</div>
         </div>
         <Art kind={kind} />
       </div>
@@ -216,6 +208,48 @@ export function Features({ items }: { items: { icon: IconName; title: string; te
           <span className="ico"><Icon name={f.icon} /></span>
           <h3>{f.title}</h3>
           <p>{f.text}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Two columns: why it matters on the left, the technical facts on the right. */
+export function Split({ points, spec }: { points: { title: string; text: string }[]; spec: [string, string][] }) {
+  return (
+    <div className="vb-split">
+      <div className="why">
+        {points.map((p) => (
+          <div key={p.title}><h3>{p.title}</h3><p>{p.text}</p></div>
+        ))}
+      </div>
+      <table className="spec">
+        <tbody>{spec.map(([k, v]) => <tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
+
+export function Cta({ title, text, label, href }: { title: string; text: string; label: string; href: string }) {
+  return (
+    <div className="vb-cta-band">
+      <div><h2>{title}</h2><p>{text}</p></div>
+      <a className="btn" href={href}>{label}</a>
+    </div>
+  );
+}
+
+/** Four connected stages with an animated hand-off between them. */
+export function Flow({ nodes }: { nodes: { icon: IconName; title: string; text: string }[] }) {
+  return (
+    <div className="vb-flow">
+      {nodes.map((n, i) => (
+        <div className="node" key={n.title}>
+          <span className="num">{String(i + 1).padStart(2, "0")}</span>
+          <span className="ico"><Icon name={n.icon} size={30} /></span>
+          <h3>{n.title}</h3>
+          <p>{n.text}</p>
+          {i < nodes.length - 1 && <span className="link" aria-hidden><i /></span>}
         </div>
       ))}
     </div>
@@ -275,7 +309,7 @@ export function BarChart({ data, unit = "", height = 190 }: { data: { label: str
         const cw = bw * 0.64;
         return (
           <g key={d.label + i} className={`bar tone-${d.tone ?? "accent"}`}>
-            <rect x={x} y={pad.t + ih - h} width={cw} height={Math.max(h, 2)} rx="5" />
+            <rect x={x} y={pad.t + ih - h} width={cw} height={Math.max(h, 2)} />
             <text x={x + cw / 2} y={pad.t + ih - h - 6} textAnchor="middle" className="val">{d.value.toLocaleString()}{unit}</text>
             <text x={x + cw / 2} y={height - 10} textAnchor="middle" className="lab">{d.label.length > 9 ? d.label.slice(0, 8) + "…" : d.label}</text>
           </g>
@@ -345,6 +379,107 @@ export function HBars({ rows, limit, unit = "" }: { rows: { label: string; value
   );
 }
 
+/* ------------------------------------------------------- app shell (/app) */
+
+export interface SideItem { label: string; href: string; icon: IconName }
+
+/** A small square pattern made from the address, so the connected account is recognisable at a glance. */
+function Identicon({ seed, size = 40 }: { seed: string; size?: number }) {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const cells: boolean[] = [];
+  for (let i = 0; i < 15; i++) { h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; cells.push((h & 4) === 0); }
+  return (
+    <svg width={size} height={size} viewBox="0 0 5 5" shapeRendering="crispEdges" aria-hidden className="vb-ident">
+      <rect width="5" height="5" fill="var(--accent-soft)" />
+      {cells.map((on, i) => {
+        const y = Math.floor(i / 3), x = i % 3;
+        return on ? <g key={i} fill="#ff5a00"><rect x={x} y={y} width="1" height="1" />{x < 2 && <rect x={4 - x} y={y} width="1" height="1" />}</g> : null;
+      })}
+    </svg>
+  );
+}
+
+function WalletCard() {
+  const w = useWallet();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    if (!w.address) return;
+    try { await navigator.clipboard.writeText(w.address); setCopied(true); setTimeout(() => setCopied(false), 1400); } catch { /* clipboard can be blocked */ }
+  };
+  return (
+    <div className="vb-wallet">
+      {w.address ? (
+        <>
+          <div className="who">
+            <Identicon seed={w.address} />
+            <div>
+              <b title={w.address}>{shortAddress(w.address)}</b>
+              <span className="on">Connected</span>
+            </div>
+          </div>
+          <div className="bal"><span>Balance</span><b>{w.balance ?? "…"}</b></div>
+          <div className="net"><i />qorechain-diana testnet</div>
+          <div className="acts">
+            <button className="ghost" onClick={copy}><Icon name="copy" size={15} />{copied ? "Copied" : "Copy"}</button>
+            <button className="ghost" onClick={w.disconnect}>Disconnect</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="who">
+            <span className="empty"><Icon name="wallet" size={20} /></span>
+            <div><b>Wallet</b><span>Not connected</span></div>
+          </div>
+          <button onClick={w.connect} disabled={w.busy}>{w.busy ? "Connecting…" : "Connect wallet"}</button>
+          <p className="hint">{w.error || (w.installed ? "Connect QoreX to see your balance. Nothing is signed." : "QoreX not detected in this browser. The demo works without it.")}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** On the landing page this renders its children as they are. On /app it adds the sidebar. */
+export function Shell({ isApp, name, items, resources, children }: { isApp: boolean; name: string; items: SideItem[]; resources: [string, string][]; children: ReactNode }) {
+  const [active, setActive] = useState(items[0]?.href ?? "");
+  useEffect(() => {
+    if (!isApp) return;
+    const ids = items.map((i) => i.href.replace("#", ""));
+    const onScroll = () => {
+      let cur = items[0]?.href ?? "";
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top < 140) cur = "#" + id;
+      }
+      setActive(cur);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [isApp, items]);
+  if (!isApp) return <>{children}</>;
+  return (
+    <div className="vb-shell">
+      <aside className="vb-side">
+        <a className="vb-brand" href="/"><Logo /><b>{name}</b></a>
+        <nav>
+          <h4>Workspace</h4>
+          {items.map((i) => (
+            <a key={i.href} href={i.href} className={active === i.href ? "on" : ""}><Icon name={i.icon} size={18} />{i.label}</a>
+          ))}
+          <h4>Resources</h4>
+          {resources.map(([label, href]) => <a key={label} href={href} target="_blank" rel="noreferrer"><Icon name="file" size={18} />{label}</a>)}
+        </nav>
+        <WalletCard />
+      </aside>
+      <div className="vb-shell-main">
+        {children}
+        <p className="vb-shell-legal">Testnet demo on QoreChain (qorechain-diana). All keys and funds are test-only. Apache-2.0.</p>
+      </div>
+    </div>
+  );
+}
+
 /* --------------------------------------------------------------- footer */
 
 const SUITE: [string, string][] = [
@@ -354,12 +489,12 @@ const SUITE: [string, string][] = [
   ["Veilbooks Core", "https://github.com/ayushsingh82/veilbooks-core"],
 ];
 
-export function Footer({ kind, name, blurb, links }: { kind: Kind; name: string; blurb: string; links: { title: string; items: [string, string][] }[] }) {
+export function Footer({ name, blurb, links }: { kind: Kind; name: string; blurb: string; links: { title: string; items: [string, string][] }[] }) {
   return (
     <footer className="vb-foot">
       <div className="vb-wrap">
         <div className="col">
-          <a className="vb-brand" href="#top" style={{ padding: 0 }}><Logo kind={kind} /><b>{name}</b></a>
+          <a className="vb-brand" href="/" style={{ padding: 0 }}><Logo /><b>{name}</b></a>
           <p>{blurb}</p>
         </div>
         {links.map((c) => (

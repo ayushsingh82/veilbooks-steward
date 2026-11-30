@@ -5,7 +5,7 @@ import { DecisionLog, verifyLog, type LogEntry } from "../../src/log";
 import { policyDigest, signPolicy, type Policy } from "../../src/policy";
 import { RulePlanner } from "../../src/planner";
 import type { InvoiceToPay } from "../../src/decide";
-import { BarChart, Card, Donut, Features, Footer, Hero, Kpi, Navbar, Ring, SectionHead, Steps, HBars } from "./chrome";
+import { BarChart, Card, Donut, Cta, Features, Footer, Hero, Kpi, Navbar, Ring, SectionHead, Steps, HBars, Shell, Split, Flow } from "./chrome";
 
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const randomKey = () => pqKeyFromSeed(crypto.getRandomValues(new Uint8Array(32)));
@@ -98,7 +98,7 @@ export function App() {
 
   // Run the sample once on load so the dashboard has real numbers to show.
   useEffect(() => {
-    if (booted.current) return;
+    if (booted.current || !window.location.pathname.startsWith("/app")) return;
     booted.current = true;
     void start();
   }, []);
@@ -141,32 +141,39 @@ export function App() {
   const dailyCap = Number(f.daily) || 0;
   const ceiling = Number(f.hardDaily) || 0;
 
+  const isApp = typeof window !== "undefined" && window.location.pathname.startsWith("/app");
   return (
     <>
+      {!isApp && (
       <Navbar
-        kind="steward"
-        name="Veilbooks Steward"
-        items={[{ label: "Features", href: "#features" }, { label: "Dashboard", href: "#dashboard" }, { label: "Workspace", href: "#policy" }, { label: "Log", href: "#log" }]}
-        cta={{ label: "Run the agent", href: "#invoices" }}
-      />
+          kind="steward"
+          name="Veilbooks Steward"
+          items={[{ label: "Features", href: "#features" }, { label: "How it works", href: "#how" }]}
+          cta={isApp ? undefined : { label: "Dashboard", href: "/app" }}
+        />
+      )}
+      <Shell isApp={isApp} name="Veilbooks Steward" items={[{ label: "Dashboard", href: "#dashboard", icon: "chart" }, { label: "Policy", href: "#policy", icon: "shield" }, { label: "Invoices", href: "#invoices", icon: "file" }, { label: "Outcome", href: "#outcome", icon: "check" }, { label: "Decision log", href: "#log", icon: "search" }]} resources={[["Threat model", "https://github.com/ayushsingh82/veilbooks-steward/blob/main/THREAT_MODEL.md"], ["Testnet run", "https://github.com/ayushsingh82/veilbooks-steward#live-testnet-run"], ["Source", "https://github.com/ayushsingh82/veilbooks-steward"]]}>
       <main>
+      {!isApp && (
+        <>
       <Hero
         kind="steward"
         kicker="Accounts payable agent"
         title="An agent that pays."
         accent="And can't go over your limits."
         lead="You sign the limits with a post-quantum key. The agent decides from the numbers alone, never from what a supplier writes, and the chain enforces a hard ceiling even if the agent is compromised."
-        chips={["ML-DSA-87 signed policy", "Memos are never read", "Owner approves the rest", "On-chain spending rule"]}
+        points={["Limits you sign with a post-quantum key", "Decisions ignore everything a supplier writes", "The chain enforces a ceiling even if the agent is compromised"]}
         stats={[
           { value: "41", label: "automated tests" },
           { value: "4", label: "payments settled on testnet" },
           { value: "2", label: "layers enforcing every limit" },
           { value: "0", label: "memo text read as instructions" },
         ]}
-        primary={{ label: "Run the agent", href: "#invoices" }}
-        secondary={{ label: "See the dashboard", href: "#dashboard" }}
+        primary={{ label: "Open dashboard", href: "/app" }}
+        secondary={{ label: "See what it does", href: "#features" }}
       />
 
+      <div className="vb-band">
       <SectionHead id="features" eyebrow="What it does" title="An agent you can give a card without worrying" text="The limits live where the agent cannot change them: signed by you, and mirrored by the chain." />
       <Features
         items={[
@@ -179,7 +186,9 @@ export function App() {
         ]}
       />
 
-      <SectionHead eyebrow="How it works" title="Four steps between an invoice and a payment" />
+      </div>
+
+      <SectionHead id="how" eyebrow="How it works" title="Four steps between an invoice and a payment" />
       <Steps
         steps={[
           { title: "Sign", text: "Set per-invoice, daily and per-supplier limits and the payees you allow." },
@@ -189,6 +198,30 @@ export function App() {
         ]}
       />
 
+      <SectionHead eyebrow="Follow the invoice" title="From an invoice to a payment" text="Every invoice passes four checks before any money moves." />
+      <Flow
+        nodes={[
+          { icon: "file", title: "Invoice arrives", text: "Id, payee and amount. The memo is ignored." },
+          { icon: "shield", title: "Signed limits", text: "Checked against the policy you signed with ML-DSA-87." },
+          { icon: "scale", title: "Decision", text: "Pay, ask you, or reject, with the reason logged." },
+          { icon: "link", title: "Chain ceiling", text: "A spending rule caps the agent key on chain." },
+        ]}
+      />
+
+      <SectionHead eyebrow="Under the hood" title="Two layers hold the limit, so one failure is not enough" text="The agent is the first line. The chain is the second, and the agent cannot change it." />
+      <Split
+        points={[
+          { title: "Agents read untrusted text", text: "A supplier memo can say anything. Steward decides from the numbers and never treats the memo as an instruction." },
+          { title: "Your signature, not the agent's", text: "Limits and approvals are signed with your ML-DSA-87 key. An approval is bound to one invoice, payee and amount, so it cannot be reused." },
+          { title: "Proof afterwards", text: "Every decision goes into a hash-chained, signed log. Edit one entry and the check fails." },
+        ]}
+        spec={[["Policy signing", "ML-DSA-87 (post-quantum)"], ["Decisions", "Rules from the numbers; Claude planner optional"], ["Chain rule", "Abstract-account spending rule and scoped window"], ["Approvals", "Bound to invoice, payee, amount and policy"], ["Decision log", "Hash-chained and signed"], ["Tests", "41 passing"]]}
+      />
+      <Cta title="Watch it say yes, ask and no" text="Run the sample invoices, including one with a hostile memo, and see what the agent does with each." label="Open dashboard" href="/app" />
+        </>
+      )}
+      {isApp && (
+        <>
       <SectionHead id="dashboard" eyebrow="Dashboard" title="Spend and decisions" text="Live from the run below. Change the limits or the invoices and run it again." />
       <div className="vb-dash">
         <div className="vb-dash-head"><h3>Accounts payable</h3><span className="vb-live sample">Simulated payments, real decision engine</span></div>
@@ -309,16 +342,21 @@ export function App() {
           </section>
         </>
       )}
+        </>
+      )}
       </main>
+      {!isApp && (
       <Footer
-        kind="steward"
-        name="Veilbooks Steward"
-        blurb="An agent that pays your invoices and can't go over your limits."
-        links={[
-          { title: "Steward", items: [["Policy", "#policy"], ["Invoices", "#invoices"], ["Decision log", "#log"]] },
-          { title: "Docs", items: [["Threat model", "https://github.com/ayushsingh82/veilbooks-steward/blob/main/THREAT_MODEL.md"], ["Testnet run", "https://github.com/ayushsingh82/veilbooks-steward#live-testnet-run"], ["Source", "https://github.com/ayushsingh82/veilbooks-steward"]] },
-        ]}
-      />
+          kind="steward"
+          name="Veilbooks Steward"
+          blurb="An agent that pays your invoices and can't go over your limits."
+          links={[
+            { title: "Steward", items: [["Policy", "#policy"], ["Invoices", "#invoices"], ["Decision log", "#log"]] },
+            { title: "Docs", items: [["Threat model", "https://github.com/ayushsingh82/veilbooks-steward/blob/main/THREAT_MODEL.md"], ["Testnet run", "https://github.com/ayushsingh82/veilbooks-steward#live-testnet-run"], ["Source", "https://github.com/ayushsingh82/veilbooks-steward"]] },
+          ]}
+        />
+      )}
+      </Shell>
     </>
   );
 }

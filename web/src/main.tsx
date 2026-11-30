@@ -2,9 +2,10 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./vb.css";
+import { WalletProvider } from "./wallet";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <WalletProvider><App /></WalletProvider>
   </StrictMode>,
 );
