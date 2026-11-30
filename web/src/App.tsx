@@ -1,11 +1,11 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { pqKeyFromSeed, pqSign } from "@qorechain/qoresign";
 import { Steward, approvalBytes, type Executor, type RunResult } from "../../src/agent";
 import { DecisionLog, verifyLog, type LogEntry } from "../../src/log";
 import { policyDigest, signPolicy, type Policy } from "../../src/policy";
 import { RulePlanner } from "../../src/planner";
 import type { InvoiceToPay } from "../../src/decide";
-import { Footer, Hero, Navbar, Steps } from "./chrome";
+import { BarChart, Card, Donut, Features, Footer, Hero, Kpi, Navbar, Ring, SectionHead, Steps, HBars } from "./chrome";
 
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const randomKey = () => pqKeyFromSeed(crypto.getRandomValues(new Uint8Array(32)));
@@ -50,6 +50,8 @@ export function App() {
   const [error, setError] = useState("");
   const [tampered, setTampered] = useState<LogEntry[] | null>(null);
   const [paidTx, setPaidTx] = useState<Record<string, string>>({});
+  const [ran, setRan] = useState<InvoiceToPay[]>([]);
+  const booted = useRef(false);
 
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const ownerPk = hex(keys.current.owner.publicKey);
@@ -85,12 +87,21 @@ export function App() {
       policy.current = p;
       log.current = new DecisionLog(keys.current.agent.secretKey);
       steward.current = new Steward(signPolicy(p, keys.current.owner.secretKey), ownerPk, log.current, executor, [new RulePlanner()]);
-      setResult(await steward.current.run(parseInvoices(invoicesText, now)));
+      const invoices = parseInvoices(invoicesText, now);
+      setRan(invoices);
+      setResult(await steward.current.run(invoices));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
     rerender();
   };
+
+  // Run the sample once on load so the dashboard has real numbers to show.
+  useEffect(() => {
+    if (booted.current) return;
+    booted.current = true;
+    void start();
+  }, []);
 
   const decide = async (verb: "approve" | "deny", inv: InvoiceToPay) => {
     setError("");
@@ -117,23 +128,58 @@ export function App() {
     setTampered(copy);
   };
 
-  const jump = (id: string) => () => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  // Dashboard numbers, all taken from the run above.
+  const amountOf = new Map(ran.map((i) => [i.id, i]));
+  const paidIds = Object.keys(paidTx);
+  const paidQor = paidIds.reduce((t2, id) => t2 + Number(amountOf.get(id)?.amountUqor ?? 0) / 1e6, 0);
+  const bySupplier = new Map<string, number>();
+  for (const id of paidIds) {
+    const inv = amountOf.get(id);
+    if (inv) bySupplier.set(inv.payee, (bySupplier.get(inv.payee) ?? 0) + Number(inv.amountUqor) / 1e6);
+  }
+  const count = (a: string) => entries.filter((e) => e.action === a).length;
+  const dailyCap = Number(f.daily) || 0;
+  const ceiling = Number(f.hardDaily) || 0;
+
   return (
     <>
       <Navbar
         kind="steward"
         name="Veilbooks Steward"
-        items={[{ label: "Policy", href: "#policy" }, { label: "Invoices", href: "#invoices" }, { label: "Outcome", href: "#outcome" }, { label: "Log", href: "#log" }]}
-        cta={{ label: "Run the agent", onClick: jump("invoices") }}
+        items={[{ label: "Features", href: "#features" }, { label: "Dashboard", href: "#dashboard" }, { label: "Workspace", href: "#policy" }, { label: "Log", href: "#log" }]}
+        cta={{ label: "Run the agent", href: "#invoices" }}
       />
       <main>
       <Hero
+        kind="steward"
         kicker="Accounts payable agent"
         title="An agent that pays."
         accent="And can't go over your limits."
         lead="You sign the limits with a post-quantum key. The agent decides from the numbers alone, never from what a supplier writes, and the chain enforces a hard ceiling even if the agent is compromised."
-        chips={[{ text: "ML-DSA-87 signed policy", hot: true }, { text: "Memos are never read" }, { text: "Owner approves the rest" }, { text: "Simulated payments" }]}
+        chips={["ML-DSA-87 signed policy", "Memos are never read", "Owner approves the rest", "On-chain spending rule"]}
+        stats={[
+          { value: "41", label: "automated tests" },
+          { value: "4", label: "payments settled on testnet" },
+          { value: "2", label: "layers enforcing every limit" },
+          { value: "0", label: "memo text read as instructions" },
+        ]}
+        primary={{ label: "Run the agent", href: "#invoices" }}
+        secondary={{ label: "See the dashboard", href: "#dashboard" }}
       />
+
+      <SectionHead id="features" eyebrow="What it does" title="An agent you can give a card without worrying" text="The limits live where the agent cannot change them: signed by you, and mirrored by the chain." />
+      <Features
+        items={[
+          { icon: "shield", title: "Signed limits", text: "Per invoice, per day and per supplier, signed with ML-DSA-87. The agent refuses a policy that is not yours." },
+          { icon: "bot", title: "Decides from numbers", text: "Supplier memos are never read as instructions, so a hostile note cannot talk the agent into paying more." },
+          { icon: "users", title: "You approve the rest", text: "Anything over a limit waits for you. Your approval is bound to that invoice, payee and amount." },
+          { icon: "link", title: "Chain ceiling", text: "A spending rule on QoreChain caps what the agent key can send, even if the agent is compromised." },
+          { icon: "file", title: "Signed decision log", text: "Every decision is hash-chained and signed, so any edit to the history is detected." },
+          { icon: "clock", title: "Policies expire", text: "A policy has an expiry. After that the agent pays nothing until you sign a new one." },
+        ]}
+      />
+
+      <SectionHead eyebrow="How it works" title="Four steps between an invoice and a payment" />
       <Steps
         steps={[
           { title: "Sign", text: "Set per-invoice, daily and per-supplier limits and the payees you allow." },
@@ -143,6 +189,40 @@ export function App() {
         ]}
       />
 
+      <SectionHead id="dashboard" eyebrow="Dashboard" title="Spend and decisions" text="Live from the run below. Change the limits or the invoices and run it again." />
+      <div className="vb-dash">
+        <div className="vb-dash-head"><h3>Accounts payable</h3><span className="vb-live sample">Simulated payments, real decision engine</span></div>
+        <div className="vb-kpis">
+          <Kpi label="Paid today" value={`${paidQor.toLocaleString(undefined, { maximumFractionDigits: 2 })} QOR`} sub={`of ${dailyCap} QOR the agent may pay alone`} icon="coins" />
+          <Kpi label="Paid by the agent" value={count("pay")} sub="inside the signed limits" icon="check" tone="ok" />
+          <Kpi label="Waiting for you" value={queue.length} sub="over a limit, needs your signature" icon="clock" tone={queue.length ? "warn" : "mute"} />
+          <Kpi label="Rejected" value={count("reject")} sub="not allowed or over the ceiling" icon="shield" tone="bad" />
+        </div>
+        <div className="vb-cards">
+          <Card title="Daily budget" sub={`chain ceiling ${ceiling} QOR`}>
+            <div style={{ display: "grid", placeItems: "center" }}>
+              <Ring value={paidQor} max={dailyCap} label={`${paidQor.toLocaleString(undefined, { maximumFractionDigits: 1 })} / ${dailyCap}`} sub="QOR paid today" tone={paidQor > dailyCap ? "bad" : "accent"} />
+            </div>
+          </Card>
+          <Card title="Decisions" sub={`${entries.length} logged`}>
+            <Donut center={String(entries.length)} caption="decisions" parts={[{ label: "Paid", value: count("pay"), tone: "ok" }, { label: "Needs owner", value: count("escalate"), tone: "warn" }, { label: "Rejected", value: count("reject"), tone: "bad" }]} />
+          </Card>
+          <Card title="Spend per supplier" sub={`limit ${f.perSupplier} QOR a day`}>
+            {bySupplier.size ? <HBars rows={[...bySupplier].map(([k, v]) => ({ label: k.slice(0, 10) + "…", value: Math.round(v * 100) / 100 }))} limit={Number(f.perSupplier) || undefined} unit="" /> : <p className="note">Nothing paid yet.</p>}
+          </Card>
+        </div>
+        <div className="vb-cards two">
+          <Card title="Invoices by outcome" sub="amount in QOR">
+            <BarChart data={ran.map((i) => ({ label: i.id.replace("inv-", "#"), value: Math.round((Number(i.amountUqor) / 1e6) * 100) / 100, tone: paidTx[i.id] ? "ok" : queue.some((q) => q.invoice.id === i.id) ? "warn" : "bad" }))} />
+          </Card>
+          <Card title="Log integrity">
+            <p className={verdict ? "badtxt" : "good"} style={{ fontWeight: 600 }}>{shown.length ? (verdict ? `Failed: ${verdict}` : `Verified: ${shown.length} entries`) : "No entries yet"}</p>
+            <p className="note">Each entry carries the hash of the one before it and is signed by the agent key. Edit one and the check fails.</p>
+          </Card>
+        </div>
+      </div>
+
+      <SectionHead eyebrow="Workspace" title="Set the limits and run it" text="Change a limit, edit the invoices, then run the agent. The last invoice contains a hostile memo on purpose." />
       <div className="grid">
         <section className="panel" id="policy">
           <h2>1. Owner policy (signed with ML-DSA-87)</h2>
