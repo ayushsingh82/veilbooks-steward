@@ -197,7 +197,7 @@ button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0
 button:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
 button.ghost, .btn.ghost { background: var(--bg); color: var(--ink); border-color: var(--ink); }
 button.ghost:hover:not(:disabled), .btn.ghost:hover { background: var(--accent-soft); color: var(--ink); border-color: var(--ink); }
-button.ok { background: var(--ok); border-color: var(--ok); }
+button.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
 button.bad { background: var(--bad); border-color: var(--bad); }
 .vb-actions .btn { margin: 0; padding: 15px 22px; }
 .row button { margin-top: 0; }
