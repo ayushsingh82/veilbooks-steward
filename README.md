@@ -41,7 +41,7 @@
 - [Project structure](#project-structure)
 - [Configuration](#configuration)
 - [Limitations](#limitations)
-- [The Veilbooks suite](#the-veilbooks-suite)
+- [How the Veilbooks projects connect](#how-the-veilbooks-projects-connect)
 
 ## Overview
 
@@ -244,14 +244,46 @@ Never commit keys. `.env` and `.agent.json` are git-ignored.
 - Settling through Veilbooks Rail has not been confirmed for linked keys.
 - All keys and funds are for the testnet.
 
-## The Veilbooks suite
+## How the Veilbooks projects connect
+
+Veilbooks is four repositories that share one chain, one set of keys and one manifest format.
+
+```mermaid
+flowchart LR
+    subgraph Apps
+      DESK["<b>Desk</b><br/>sealed invoices, payroll<br/>Encrypted Apps"]
+      STEW["<b>Steward</b><br/>payment agent with signed limits<br/>PQ AI Agents"]
+      RAIL["<b>Rail</b><br/>private settlement rollup<br/>Protocol Builders"]
+    end
+    CORE["<b>Core</b><br/>sealing, commitments,<br/>manifest format, key registration"]
+    CHAIN[("QoreChain testnet<br/>qorechain-diana")]
+
+    DESK -- "payroll manifest (JSON file)" --> RAIL
+    CORE -. "reference for the shared formats" .-> DESK
+    CORE -. "reference for the shared formats" .-> RAIL
+    DESK -- "registers ML-KEM key" --> CHAIN
+    STEW -- "pays within a spending rule" --> CHAIN
+    RAIL -- "batches, withdrawals" --> CHAIN
+```
+
+| From | To | What passes between them |
+| --- | --- | --- |
+| Desk | Rail | A payroll **manifest**: run id plus one line per payment (invoice id, payee, amount in uqor). Desk's `toRailManifest` writes it, Rail's `parseManifest` reads it, and names and memos never leave Desk. |
+| Core | Desk, Rail | The reference for the invoice, commitment and manifest formats. A test in Core parses the exact file Desk exports, and Rail's parser accepts the same file. |
+| Desk | Chain | An ML-KEM-1024 encryption key registered for the account, so others can seal invoices to it. |
+| Steward | Chain | Payments from a linked agent key, limited by a spending rule the owner set on the chain. |
+| Rail | Chain | A rollup with a bonded submitter, batches with a challenge window, and withdrawals by Merkle proof. |
+
+**What is shared and what is not.** Desk and Rail each carry their own copy of the manifest and sealing code, so each builds and deploys on its own. Core is the reference those copies are checked against, and it is not yet an installed dependency of any of them. Steward does not read Desk or Rail files. It meets them on the chain, and shares their design and key scheme.
+
+More detail: [ARCHITECTURE.md in veilbooks-core](https://github.com/ayushsingh82/veilbooks-core/blob/main/ARCHITECTURE.md).
 
 | Repository | Role |
 | --- | --- |
 | [veilbooks-rail](https://github.com/ayushsingh82/veilbooks-rail) | Settlement rollup for private business payments |
 | [veilbooks-desk](https://github.com/ayushsingh82/veilbooks-desk) | Sealed invoices and payroll for people and auditors |
 | [veilbooks-steward](https://github.com/ayushsingh82/veilbooks-steward) | Agent that pays invoices within limits the owner signed |
-| [veilbooks-core](https://github.com/ayushsingh82/veilbooks-core) | Shared library: sealing, commitments, key registration |
+| [veilbooks-core](https://github.com/ayushsingh82/veilbooks-core) | Shared library: sealing, commitments, manifest, key registration |
 
 ## Licence and AI use
 
