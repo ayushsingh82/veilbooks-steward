@@ -270,6 +270,20 @@ tr:last-child td { border-bottom: 0; }
 .vb-art .scan { animation: vb-scan 3.4s ease-in-out 1s infinite; }
 .vb-art .chip-pulse { animation: vb-chip 2.2s ease-in-out infinite; }
 .vb-art .pulse-box { animation: vb-box 1.8s ease-in-out infinite; }
+@keyframes vb-plain { 0%, 34% { opacity: 1; } 40%, 94% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes vb-sealed { 0%, 34% { opacity: 0; } 40%, 94% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes vb-cap1 { 0%, 30% { opacity: 1; } 34%, 96% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes vb-cap2 { 0%, 31% { opacity: 0; } 35%, 42% { opacity: 1; } 46%, 100% { opacity: 0; } }
+@keyframes vb-cap3 { 0%, 45% { opacity: 0; } 49%, 92% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes vb-scan2 { 0%, 28% { transform: translateY(0); opacity: 0; } 30% { opacity: .9; } 44% { transform: translateY(206px); opacity: .9; } 47%, 100% { transform: translateY(206px); opacity: 0; } }
+.vb-art .ph-plain { animation: vb-plain 8s ease-in-out infinite; }
+.vb-art .ph-sealed { opacity: 0; animation: vb-sealed 8s ease-in-out infinite; }
+.vb-art .cap { opacity: 0; }
+.vb-art .cap1 { animation: vb-cap1 8s ease-in-out infinite; }
+.vb-art .cap2 { animation: vb-cap2 8s ease-in-out infinite; }
+.vb-art .cap3 { animation: vb-cap3 8s ease-in-out infinite; }
+.vb-art .scan2 { opacity: 0; animation: vb-scan2 8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .vb-art .ph-plain { animation: none; opacity: 0; } .vb-art .ph-sealed { animation: none; opacity: 1; } .vb-art .cap1, .vb-art .cap2 { animation: none; opacity: 0; } .vb-art .cap3 { animation: none; opacity: 1; } .vb-art .scan2 { display: none; } }
 @media (prefers-reduced-motion: reduce) { .vb-art-wrap, .vb-art .rise, .vb-art .pop, .vb-art .draw, .vb-art .needle, .vb-art .scan, .vb-art .chip-pulse, .vb-art .pulse-box { animation: none; opacity: 1; stroke-dashoffset: 0; } }
 
 /* ---- split section and closing band ---- */

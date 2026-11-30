@@ -65,18 +65,35 @@ export function Art({ kind }: { kind: Kind }) {
         <rect x="21" y="16" width="10" height="10" fill="#ff5a00" /><rect x="39" y="16" width="10" height="10" fill={line} /><rect x="57" y="16" width="10" height="10" fill={line} />
         {kind === "desk" && (
           <g>
-            {[0, 1, 2, 3].map((i) => (
-              <g key={i} transform={`translate(28 ${64 + i * 56})`}><g className="rise" style={d(0.15 + i * 0.18)}>
-                <rect width="404" height="44" fill="var(--bg)" stroke={line} />
-                <rect x="10" y="10" width="24" height="24" fill="var(--accent-soft)" />
-                <rect x="17" y="21" width="10" height="8" fill="#ff5a00" /><path d="M19 21v-3a3 3 0 0 1 6 0v3" stroke="#ff5a00" strokeWidth="1.8" fill="none" />
-                <rect x="48" y="12" width={120 - i * 14} height="7" fill="var(--ink)" opacity=".75" />
-                <rect x="48" y="26" width="76" height="6" fill="var(--mute)" opacity=".35" />
-                <rect className="chip-pulse" style={d(i * 0.4)} x="300" y="14" width="86" height="16" fill="var(--ink)" opacity=".9" />
-                <text x="343" y="26" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--bg)" letterSpacing="2">SEALED</text>
-              </g></g>
+            <text x="82" y="26" fontSize="12" fill="var(--mute)" fontFamily="var(--mono)">payroll-nov.csv</text>
+            {[
+              ["A", "Ann", "2,000,000", "7c1e…a09f"],
+              ["B", "Bob", "3,500,000", "e4b2…51d8"],
+              ["C", "Chen", "1,250,000", "09fa…c3e7"],
+              ["D", "Dara", "4,000,000", "b81d…6e20"],
+            ].map(([ini, name, amt, ct], i) => (
+              <g key={name} transform={`translate(28 ${58 + i * 52})`}>
+                <rect width="404" height="42" fill="var(--bg)" stroke={line} />
+                <g className="ph-plain" style={d(i * 0.25)}>
+                  <rect x="9" y="9" width="24" height="24" fill="var(--accent-soft)" />
+                  <text x="21" y="26" textAnchor="middle" fontSize="13" fontWeight="800" fill="#ff5a00">{ini}</text>
+                  <text x="46" y="26" fontSize="15" fontWeight="600" fill="var(--ink)">{name}</text>
+                  <text x="392" y="26" textAnchor="end" fontSize="14" fill="var(--ink)" fontFamily="var(--mono)">{amt} uqor</text>
+                </g>
+                <g className="ph-sealed" style={d(i * 0.25)}>
+                  <rect x="9" y="9" width="24" height="24" fill="var(--ink)" />
+                  <rect x="16" y="20" width="10" height="8" fill="var(--bg)" /><path d="M18 20v-3a3 3 0 0 1 6 0v3" stroke="var(--bg)" strokeWidth="1.8" fill="none" />
+                  <text x="46" y="26" fontSize="14" fill="var(--mute)" fontFamily="var(--mono)">{ct}</text>
+                  <rect x="318" y="10" width="76" height="22" fill="var(--accent-strong)" />
+                  <text x="356" y="25.5" textAnchor="middle" fontSize="11" fontWeight="700" fill="#fff" letterSpacing="1.5">SEALED</text>
+                </g>
+              </g>
             ))}
-            <rect className="scan" x="28" y="64" width="404" height="3" fill="#ff5a00" opacity=".55" />
+            <rect className="scan2" x="28" y="56" width="404" height="3" fill="#ff5a00" />
+            <rect x="28" y="270" width="404" height="50" fill="var(--soft)" stroke={line} />
+            <text className="cap cap1" x="44" y="300" fontSize="14" fontWeight="600" fill="var(--ink)">Your payroll, in plain text</text>
+            <text className="cap cap2" x="44" y="300" fontSize="14" fontWeight="600" fill="var(--accent-strong)">Sealing each line to its owner…</text>
+            <text className="cap cap3" x="44" y="300" fontSize="14" fontWeight="600" fill="var(--ink)">On chain: 9f2c…e41a. A hash, nothing else.</text>
           </g>
         )}
         {kind === "steward" && (
