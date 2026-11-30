@@ -1,5 +1,7 @@
 # Demo run-sheet: Veilbooks Steward (about 3 minutes)
 
+Live app: https://veilbooks-steward.vercel.app (dashboard at https://veilbooks-steward.vercel.app/app). Use it for the recording if you prefer the deployed build to a local one.
+
 Have ready: `npm run dev` running, the README Live testnet run table, and the explorer open on the three transactions if you want to show them.
 
 | Time | Show | Say |
