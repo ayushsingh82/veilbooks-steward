@@ -458,9 +458,11 @@ function WalletCard() {
 
 /** On the landing page this renders its children as they are. On /app it adds the sidebar. */
 export function Shell({ isApp, name, items, resources, children }: { isApp: boolean; name: string; items: SideItem[]; resources: [string, string][]; children: ReactNode }) {
-  const [active, setActive] = useState(items[0]?.href ?? "");
+  const here = typeof window !== "undefined" ? window.location.pathname.replace(/\/$/, "") : "";
+  const byRoute = items.some((i) => i.href.startsWith("/"));
+  const [active, setActive] = useState(byRoute ? (items.find((i) => i.href === here)?.href ?? items[0]?.href ?? "") : (items[0]?.href ?? ""));
   useEffect(() => {
-    if (!isApp) return;
+    if (!isApp || byRoute) return;
     const ids = items.map((i) => i.href.replace("#", ""));
     const onScroll = () => {
       let cur = items[0]?.href ?? "";
@@ -473,7 +475,7 @@ export function Shell({ isApp, name, items, resources, children }: { isApp: bool
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [isApp, items]);
+  }, [isApp, items, byRoute]);
   if (!isApp) return <>{children}</>;
   return (
     <div className="vb-shell">
