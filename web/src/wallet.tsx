@@ -8,16 +8,21 @@ import { getQorexNative, isQorexInstalled } from "@qorechain/qorex-types";
  */
 export const CHAIN_ID = "qorechain-diana";
 const STORED = "veilbooks.wallet";
+const WATCHED = "veilbooks.watch";
 
 export interface WalletValue {
   address: string | null;
   /** e.g. "95.25 QOR", or null before the first read. */
   balance: string | null;
+  /** True when the address was pasted to look at, not connected through QoreX. Nothing can be signed. */
+  viewOnly: boolean;
   installed: boolean;
   busy: boolean;
   error: string;
   connect: () => Promise<void>;
   disconnect: () => void;
+  /** Look at an address read-only: shows its balance, signs nothing. */
+  watch: (address: string) => void;
 }
 
 const Ctx = createContext<WalletValue | null>(null);
@@ -47,6 +52,7 @@ async function readBalance(address: string): Promise<string | null> {
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [address, setAddress] = useState<string | null>(null);
   const [balance, setBalance] = useState<string | null>(null);
+  const [viewOnly, setViewOnly] = useState(false);
   const [installed, setInstalled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -74,7 +80,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const key = await native.getKey(CHAIN_ID);
       if (!key.bech32Address) throw new Error("QoreX did not return an address.");
       setAddress(key.bech32Address);
-      try { localStorage.setItem(STORED, key.bech32Address); } catch { /* storage can be blocked */ }
+      setViewOnly(false);
+      try { localStorage.setItem(STORED, key.bech32Address); localStorage.removeItem(WATCHED); } catch { /* storage can be blocked */ }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       if (!quiet) setError(/unsupported chain|unrecognized chain/i.test(msg) ? "Switch QoreX to the QoreChain testnet (qorechain-diana), then connect again." : msg);
@@ -86,8 +93,26 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const disconnect = useCallback(() => {
     setAddress(null);
     setBalance(null);
+    setViewOnly(false);
     setError("");
-    try { localStorage.removeItem(STORED); } catch { /* ignore */ }
+    try { localStorage.removeItem(STORED); localStorage.removeItem(WATCHED); } catch { /* ignore */ }
+  }, []);
+
+  const watch = useCallback((raw: string) => {
+    const a = raw.trim();
+    if (!/^qor1[a-z0-9]{30,60}$/.test(a)) { setError("That is not a qor1 address."); return; }
+    setError("");
+    setViewOnly(true);
+    setAddress(a);
+    try { localStorage.setItem(WATCHED, a); } catch { /* ignore */ }
+  }, []);
+
+  // Bring back an address that was being viewed.
+  useEffect(() => {
+    try {
+      const a = localStorage.getItem(WATCHED);
+      if (a) { setViewOnly(true); setAddress(a); }
+    } catch { /* ignore */ }
   }, []);
 
   // Reconnect quietly if this browser connected before and QoreX is there.
@@ -107,7 +132,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return () => { live = false; clearInterval(t); };
   }, [address]);
 
-  const value = useMemo<WalletValue>(() => ({ address, balance, installed, busy, error, connect: () => connect(false), disconnect }), [address, balance, installed, busy, error, connect, disconnect]);
+  const value = useMemo<WalletValue>(() => ({ address, balance, viewOnly, installed, busy, error, connect: () => connect(false), disconnect, watch }), [address, balance, viewOnly, installed, busy, error, connect, disconnect, watch]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

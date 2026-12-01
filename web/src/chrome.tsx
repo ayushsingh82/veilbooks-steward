@@ -420,6 +420,7 @@ function Identicon({ seed, size = 40 }: { seed: string; size?: number }) {
 function WalletCard() {
   const w = useWallet();
   const [copied, setCopied] = useState(false);
+  const [typed, setTyped] = useState("");
   const copy = async () => {
     if (!w.address) return;
     try { await navigator.clipboard.writeText(w.address); setCopied(true); setTimeout(() => setCopied(false), 1400); } catch { /* clipboard can be blocked */ }
@@ -432,14 +433,14 @@ function WalletCard() {
             <Identicon seed={w.address} />
             <div>
               <b title={w.address}>{shortAddress(w.address)}</b>
-              <span className="on">Connected</span>
+              <span className={w.viewOnly ? "view" : "on"}>{w.viewOnly ? "Viewing, read-only" : "Connected"}</span>
             </div>
           </div>
           <div className="bal"><span>Balance</span><b>{w.balance ?? "…"}</b></div>
           <div className="net"><i />qorechain-diana testnet</div>
           <div className="acts">
             <button className="ghost" onClick={copy}><Icon name="copy" size={15} />{copied ? "Copied" : "Copy"}</button>
-            <button className="ghost" onClick={w.disconnect}>Disconnect</button>
+            <button className="ghost" onClick={w.disconnect}>{w.viewOnly ? "Clear" : "Disconnect"}</button>
           </div>
         </>
       ) : (
@@ -449,7 +450,11 @@ function WalletCard() {
             <div><b>Wallet</b><span>Not connected</span></div>
           </div>
           <button onClick={w.connect} disabled={w.busy}>{w.busy ? "Connecting…" : "Connect wallet"}</button>
-          <p className="hint">{w.error || (w.installed ? "Connect QoreX to see your balance. Nothing is signed." : "QoreX not detected in this browser. The demo works without it.")}</p>
+          <form className="watch" onSubmit={(e) => { e.preventDefault(); w.watch(typed); }}>
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="or paste a qor1 address" aria-label="qor1 address to view" spellCheck={false} />
+            <button type="submit" className="ghost">View</button>
+          </form>
+          <p className="hint">{w.error || (w.installed ? "Connect QoreX to see your balance. Nothing is signed." : "QoreX not detected in this browser. Paste an address to view its balance, read-only.")}</p>
         </>
       )}
     </div>
