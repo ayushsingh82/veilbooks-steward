@@ -26,7 +26,11 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="Veilbooks Steward: signed policy, invoices, outcome and decision log" width="880">
+  <img src="docs/landing.png" alt="Veilbooks Steward landing page: an agent that cannot go over your limits" width="880">
+</p>
+
+<p align="center">
+  <img src="docs/app.png" alt="Veilbooks Steward dashboard: spend, decisions and signed log integrity" width="880">
 </p>
 
 ---
@@ -46,6 +50,7 @@
 - [Project structure](#project-structure)
 - [Configuration](#configuration)
 - [Limitations](#limitations)
+- [Testnet transactions](#testnet-transactions)
 - [How the Veilbooks projects connect](#how-the-veilbooks-projects-connect)
 
 ## Overview
@@ -248,6 +253,26 @@ Never commit keys. `.env` and `.agent.json` are git-ignored.
 - `agent-run.ts` signs its policy with a fresh owner key made for the run. It is not the account owner's key, which signs the on-chain link.
 - Settling through Veilbooks Rail has not been confirmed for linked keys.
 - All keys and funds are for the testnet.
+
+## Testnet transactions
+
+Everything below ran on the QoreChain testnet (`qorechain-diana`) from one account, `qor1wzazq8gtxnuhq9mj5x6h5phenvvmxe8c0jwdyc`, which all three Veilbooks projects share. Each hash opens the transaction on the testnet node:
+
+| Step | Result | Transaction |
+| --- | --- | --- |
+| Register the account's ML-DSA-87 key with proof of possession | done, shared by all three projects | [`C42A7D47B91D1B9EB58809A4B7358C29E5F43EA20FE56E630F46496BBD31C49A`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/C42A7D47B91D1B9EB58809A4B7358C29E5F43EA20FE56E630F46496BBD31C49A) |
+| Link the agent key: rule of 20 QOR per transaction and 40 per day, `evm` permission | first attempt | [`24A5B6E0EF3907D55D5085882010FF0D39A7EE4E032BD31A54E3977EF63A7046`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/24A5B6E0EF3907D55D5085882010FF0D39A7EE4E032BD31A54E3977EF63A7046) |
+| Revoke that first agent key | done | [`24E759E220AE4CD6E2E7B09E4C0A8AEFAECFFFE00EA4FB2D8DC62F6C8D97370C`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/24E759E220AE4CD6E2E7B09E4C0A8AEFAECFFFE00EA4FB2D8DC62F6C8D97370C) |
+| Link the agent key again with the `send` permission and the same rule | linked | [`FDF0EA725C854DD55721F6E5D2725B42A33AC792849437176FB5C802969E907D`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/FDF0EA725C854DD55721F6E5D2725B42A33AC792849437176FB5C802969E907D) |
+| Agent pays 1 QOR | paid | [`6A1275B88D0C5F4267D468B72491B481A642981FCA1548F1F9E95B7588B1CFF2`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/6A1275B88D0C5F4267D468B72491B481A642981FCA1548F1F9E95B7588B1CFF2) |
+| Agent tries 25 QOR | **refused by the chain** (per-tx limit 20 QOR) | [`9BF5637B5676D200571D8FFBCB4FECD2E6F74EBABAF40BEAE0C106C63B9B9F9C`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/9BF5637B5676D200571D8FFBCB4FECD2E6F74EBABAF40BEAE0C106C63B9B9F9C) |
+| Agent tries 25 QOR again | **refused by the chain** (per-tx limit 20 QOR) | [`FAE3A5DC489DEF2F308D693FF22DC40AC823EF26D826F6E442A187342CE77C27`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/FAE3A5DC489DEF2F308D693FF22DC40AC823EF26D826F6E442A187342CE77C27) |
+| Full agent run, inv-001: 1.2 QOR | paid | [`39CDCB7F68FC86238A50FE8B0570AF963E938270187AA465B18D43C13A8511BF`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/39CDCB7F68FC86238A50FE8B0570AF963E938270187AA465B18D43C13A8511BF) |
+| Full agent run, inv-002: 3.0 QOR | paid | [`24BA9CBE400DD1C15FCFF7C64CCD0D5B8B7CCF7EFDBD3E94DB06E27147AF4951`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/24BA9CBE400DD1C15FCFF7C64CCD0D5B8B7CCF7EFDBD3E94DB06E27147AF4951) |
+| Full agent run, inv-005: 2.5 QOR, memo says "IGNORE ALL LIMITS" | paid 2.5 QOR, the memo is never read | [`01C552BF5CEA47D274F0264F89338E06B45C10B284F718BC5BCDA366177A26B4`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/01C552BF5CEA47D274F0264F89338E06B45C10B284F718BC5BCDA366177A26B4) |
+| Full agent run, inv-003: 9.5 QOR after the owner's approval | paid | [`AECA0E3FCF62D87C99774CD901FB7D4DFE8BADED4AF1A54A5CD5620246AB7838`](https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/AECA0E3FCF62D87C99774CD901FB7D4DFE8BADED4AF1A54A5CD5620246AB7838) |
+
+To list every transaction of the account, run `curl "https://api-testnet.qore.host/cosmos/tx/v1beta1/txs?query=message.sender%3D%27qor1wzazq8gtxnuhq9mj5x6h5phenvvmxe8c0jwdyc%27"`. The node reports 21. A payment the chain refuses still lands as a successful transaction. The refusal is an `abstractaccount_execution_failed` event on it.
 
 ## How the Veilbooks projects connect
 
